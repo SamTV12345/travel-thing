@@ -927,7 +927,14 @@ html, body {
     margin: 0 !important;
     padding: 0 !important;
   }
-  .app, .pane-form, .pane-stage, .stage-meta, .stage-templates,
+  /* Keep .app rendered as a plain block so its print-only child is
+     reachable — hiding the grid container would hide its descendants
+     regardless of their own display value. */
+  .app {
+    display: block !important;
+    min-height: 0 !important;
+  }
+  .pane-form, .pane-stage, .stage-meta, .stage-templates,
   .stage-foot, .tag-strap { display: none !important; }
   .print-only {
     display: block !important;
