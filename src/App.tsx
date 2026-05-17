@@ -1,16 +1,37 @@
 import { useEffect, useState } from 'react'
 import LabelForm from './components/LabelForm'
 import LuggageTag from './components/LuggageTag'
+import {
+  TweaksPanel,
+  TweakSection,
+  TweakRadio,
+  TweakColor,
+  TweakToggle,
+} from './components/tweaks/TweaksPanel'
+import { useTweaks } from './components/tweaks/useTweaks'
 import { TEMPLATES, type LabelData, type Template } from './types'
 
 const STORAGE_KEY = 'homing.data'
-const ACCENT = '#1890FF'
 
 const TEMPLATE_LABELS: Record<Template, string> = {
   modern: 'Modern',
   passport: 'Passport',
   boarding: 'Boarding',
   minimal: 'Minimal',
+}
+
+const ACCENT_OPTIONS = ['#1890FF', '#14213D', '#FA541C', '#52C41A', '#722ED1', '#262626']
+
+type Tweaks = {
+  template: Template
+  accent: string
+  tiltOnHover: boolean
+}
+
+const DEFAULT_TWEAKS: Tweaks = {
+  template: 'modern',
+  accent: '#1890FF',
+  tiltOnHover: true,
 }
 
 const DEFAULT_DATA: LabelData = {
@@ -50,10 +71,9 @@ function loadInitial(): LabelData {
 
 export default function App() {
   const [data, setData] = useState<LabelData>(loadInitial)
-  const [template, setTemplate] = useState<Template>('modern')
+  const [tweaks, setTweak] = useTweaks<Tweaks>(DEFAULT_TWEAKS, 'homing.tweaks')
   const [pxPerMm, setPxPerMm] = useState(6.5)
 
-  // Persist form data
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
@@ -62,7 +82,6 @@ export default function App() {
     }
   }, [data])
 
-  // Responsive scale — make the hero fit the stage
   useEffect(() => {
     function measure() {
       const stage = document.querySelector('.pane-stage')
@@ -79,11 +98,7 @@ export default function App() {
     return () => window.removeEventListener('resize', measure)
   }, [])
 
-  const onPrint = () => {
-    // Tiny delay so the print-only DOM is mounted with latest data
-    setTimeout(() => window.print(), 30)
-  }
-
+  const onPrint = () => setTimeout(() => window.print(), 30)
   const onClear = () => setData(EMPTY_DATA)
 
   return (
@@ -101,21 +116,21 @@ export default function App() {
               key={t}
               type="button"
               role="tab"
-              aria-selected={template === t}
-              className={`stage-tpl-btn ${template === t ? 'is-on' : ''}`}
-              onClick={() => setTemplate(t)}
+              aria-selected={tweaks.template === t}
+              className={`stage-tpl-btn ${tweaks.template === t ? 'is-on' : ''}`}
+              onClick={() => setTweak('template', t)}
             >
               {TEMPLATE_LABELS[t]}
             </button>
           ))}
         </div>
 
-        <div className="tag-hero">
+        <div className={`tag-hero ${tweaks.tiltOnHover ? '' : 'no-tilt'}`}>
           <div className="tag-strap" aria-hidden="true" />
           <LuggageTag
             data={data}
-            template={template}
-            accent={ACCENT}
+            template={tweaks.template}
+            accent={tweaks.accent}
             pxPerMm={pxPerMm}
           />
         </div>
@@ -131,8 +146,44 @@ export default function App() {
 
       {/* Hidden print-only render at exact mm size */}
       <div className="print-only" aria-hidden="true">
-        <LuggageTag data={data} template={template} accent={ACCENT} printMode />
+        <LuggageTag
+          data={data}
+          template={tweaks.template}
+          accent={tweaks.accent}
+          printMode
+        />
       </div>
+
+      <TweaksPanel>
+        <TweakSection label="Tag template">
+          <TweakRadio<Template>
+            label="Style"
+            value={tweaks.template}
+            options={[
+              { value: 'modern', label: 'Modern' },
+              { value: 'passport', label: 'Passport' },
+              { value: 'boarding', label: 'Boarding pass' },
+              { value: 'minimal', label: 'Minimal' },
+            ]}
+            onChange={(v) => setTweak('template', v)}
+          />
+        </TweakSection>
+        <TweakSection label="Accent color">
+          <TweakColor
+            label="Accent"
+            value={tweaks.accent}
+            options={ACCENT_OPTIONS}
+            onChange={(v) => setTweak('accent', v)}
+          />
+        </TweakSection>
+        <TweakSection label="Preview">
+          <TweakToggle
+            label="Tilt tag on hover"
+            value={tweaks.tiltOnHover}
+            onChange={(v) => setTweak('tiltOnHover', v)}
+          />
+        </TweakSection>
+      </TweaksPanel>
     </div>
   )
 }
