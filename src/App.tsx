@@ -1,87 +1,138 @@
 import { useEffect, useState } from 'react'
 import LabelForm from './components/LabelForm'
-import LabelCard from './components/LabelCard'
-import type { Label, LabelField } from './types'
+import LuggageTag from './components/LuggageTag'
+import { TEMPLATES, type LabelData, type Template } from './types'
 
-const STORAGE_KEY = 'luggage-label-v1'
+const STORAGE_KEY = 'homing.data'
+const ACCENT = '#1890FF'
 
-const emptyLabel: Label = {
-  name: '',
-  street: '',
-  postalCode: '',
-  city: '',
-  country: '',
-  email: '',
-  phone: '',
-  note: '',
-  headline: 'If found, please return to:',
+const TEMPLATE_LABELS: Record<Template, string> = {
+  modern: 'Modern',
+  passport: 'Passport',
+  boarding: 'Boarding',
+  minimal: 'Minimal',
 }
 
-function loadInitial(): Label {
+const DEFAULT_DATA: LabelData = {
+  name: 'Alex Müller',
+  street: 'Hauptstraße 12',
+  postal: '10115',
+  city: 'Berlin',
+  country: 'Germany',
+  phone: '',
+  email: '',
+  note: '',
+  langs: ['en', 'de'],
+}
+
+const EMPTY_DATA: LabelData = {
+  name: '',
+  street: '',
+  postal: '',
+  city: '',
+  country: '',
+  phone: '',
+  email: '',
+  note: '',
+  langs: ['en'],
+}
+
+function loadInitial(): LabelData {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return emptyLabel
-    const parsed = JSON.parse(raw) as Partial<Label>
-    return { ...emptyLabel, ...parsed }
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (!saved) return DEFAULT_DATA
+    const parsed = JSON.parse(saved) as Partial<LabelData>
+    return { ...DEFAULT_DATA, ...parsed }
   } catch {
-    return emptyLabel
+    return DEFAULT_DATA
   }
 }
 
 export default function App() {
-  const [label, setLabel] = useState<Label>(loadInitial)
+  const [data, setData] = useState<LabelData>(loadInitial)
+  const [template, setTemplate] = useState<Template>('modern')
+  const [pxPerMm, setPxPerMm] = useState(6.5)
 
+  // Persist form data
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(label))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
     } catch {
       // ignore quota errors
     }
-  }, [label])
+  }, [data])
 
-  function update<K extends LabelField>(field: K, value: Label[K]) {
-    setLabel((prev) => ({ ...prev, [field]: value }))
+  // Responsive scale — make the hero fit the stage
+  useEffect(() => {
+    function measure() {
+      const stage = document.querySelector('.pane-stage')
+      if (!stage) return
+      const w = stage.clientWidth - 120
+      const h = stage.clientHeight - 220
+      const sByW = w / 52
+      const sByH = h / 74
+      const s = Math.min(sByW, sByH, 8)
+      setPxPerMm(Math.max(5, s))
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+
+  const onPrint = () => {
+    // Tiny delay so the print-only DOM is mounted with latest data
+    setTimeout(() => window.print(), 30)
   }
 
-  function reset() {
-    setLabel(emptyLabel)
-  }
-
-  function print() {
-    window.print()
-  }
+  const onClear = () => setData(EMPTY_DATA)
 
   return (
     <div className="app">
-      <header className="app-header no-print">
-        <h1>Luggage Label Generator</h1>
-        <p>Fill in the details, then print on A8 (52 × 74 mm) card stock for your suitcase tag.</p>
-      </header>
+      <LabelForm data={data} onChange={setData} onPrint={onPrint} onClear={onClear} />
 
-      <main className="app-main">
-        <section className="form-pane no-print">
-          <LabelForm label={label} onChange={update} />
-          <div className="form-actions">
-            <button type="button" className="primary" onClick={print}>
-              Print label
-            </button>
-            <button type="button" className="ghost" onClick={reset}>
-              Clear form
-            </button>
-          </div>
-          <p className="hint">
-            Tip: in the print dialog, set paper size to <strong>A8</strong> (or “Custom 52 × 74 mm”)
-            and margins to <strong>None</strong>.
-          </p>
-        </section>
+      <div className="pane-stage">
+        <div className="stage-meta">
+          <b>A8 · 52 × 74 mm</b> · Live preview
+        </div>
 
-        <section className="preview-pane">
-          <div className="preview-frame no-print">
-            <span className="preview-label">Preview (actual size)</span>
-          </div>
-          <LabelCard label={label} />
-        </section>
-      </main>
+        <div className="stage-templates" role="tablist" aria-label="Template">
+          {TEMPLATES.map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={template === t}
+              className={`stage-tpl-btn ${template === t ? 'is-on' : ''}`}
+              onClick={() => setTemplate(t)}
+            >
+              {TEMPLATE_LABELS[t]}
+            </button>
+          ))}
+        </div>
+
+        <div className="tag-hero">
+          <div className="tag-strap" aria-hidden="true" />
+          <LuggageTag
+            data={data}
+            template={template}
+            accent={ACCENT}
+            pxPerMm={pxPerMm}
+          />
+        </div>
+
+        <div className="stage-foot">
+          <span>Actual size when printed: 52 × 74 mm</span>
+          <span className="dot" />
+          <span>
+            Press <kbd>⌘P</kbd> to print
+          </span>
+        </div>
+      </div>
+
+      {/* Hidden print-only render at exact mm size */}
+      <div className="print-only" aria-hidden="true">
+        <LuggageTag data={data} template={template} accent={ACCENT} printMode />
+      </div>
     </div>
   )
 }

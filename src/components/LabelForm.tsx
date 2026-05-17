@@ -1,139 +1,253 @@
-import type { HTMLInputTypeAttribute } from 'react'
-import type { Label, LabelField } from '../types'
+import { useState, type ChangeEvent, type HTMLInputTypeAttribute } from 'react'
+import { FOUND_PHRASES, LANG_CODES, type LabelData, type LangCode } from '../types'
+import { IconInfo, IconLuggage, IconPlus, IconPrint } from './icons'
 
 type LabelFormProps = {
-  label: Label
-  onChange: <K extends LabelField>(field: K, value: Label[K]) => void
+  data: LabelData
+  onChange: (data: LabelData) => void
+  onPrint: () => void
+  onClear: () => void
 }
 
-export default function LabelForm({ label, onChange }: LabelFormProps) {
-  return (
-    <form
-      className="label-form"
-      onSubmit={(e) => {
-        e.preventDefault()
-        window.print()
-      }}
-    >
-      <fieldset>
-        <legend>Owner</legend>
-        <Field
-          id="name"
-          label="Full name"
-          value={label.name}
-          onChange={(v) => onChange('name', v)}
-          placeholder="Alex Müller"
-          required
-        />
-      </fieldset>
+export default function LabelForm({ data, onChange, onPrint, onClear }: LabelFormProps) {
+  const [showContact, setShowContact] = useState<boolean>(
+    Boolean(data.phone || data.email),
+  )
 
-      <fieldset>
-        <legend>Address</legend>
-        <Field
-          id="street"
-          label="Street & number"
-          value={label.street}
-          onChange={(v) => onChange('street', v)}
-          placeholder="Hauptstraße 12"
+  const set =
+    (k: keyof LabelData) =>
+    (e: ChangeEvent<HTMLInputElement>): void => {
+      onChange({ ...data, [k]: e.target.value })
+    }
+
+  const toggleLang = (code: LangCode) => {
+    const cur = data.langs
+    let next: LangCode[]
+    if (cur.includes(code)) {
+      next = cur.filter((c) => c !== code)
+      if (next.length === 0) next = ['en']
+    } else {
+      next = [...cur, code].slice(0, 3) // cap at 3 to fit on the tag
+    }
+    onChange({ ...data, langs: next })
+  }
+
+  return (
+    <div className="pane-form">
+      <div className="brand">
+        <div className="brand-mark">
+          <IconLuggage />
+        </div>
+        <div className="brand-name">
+          Luggage Tag
+          <span className="brand-suffix"> · A8 generator</span>
+        </div>
+      </div>
+
+      <div className="page-head">
+        <h1>Print your travel address on an A8 card.</h1>
+        <p>
+          Slip it into the card window on your suitcase handle. If your bag wanders, it
+          knows the way home.
+        </p>
+      </div>
+
+      <section className="section">
+        <SectionHead num="01" title="Owner" />
+        <Input
+          label="Full name"
           required
+          placeholder="Alex Müller"
+          value={data.name}
+          onChange={set('name')}
         />
-        <div className="row">
-          <Field
-            id="postalCode"
+      </section>
+
+      <section className="section">
+        <SectionHead num="02" title="Address" />
+        <Input
+          label="Street & number"
+          required
+          placeholder="Hauptstraße 12"
+          value={data.street}
+          onChange={set('street')}
+        />
+        <div className="contact-grid">
+          <Input
             label="Postal code"
-            value={label.postalCode}
-            onChange={(v) => onChange('postalCode', v)}
             placeholder="10115"
+            value={data.postal}
+            onChange={set('postal')}
           />
-          <Field
-            id="city"
+          <Input
             label="City"
-            value={label.city}
-            onChange={(v) => onChange('city', v)}
-            placeholder="Berlin"
             required
+            placeholder="Berlin"
+            value={data.city}
+            onChange={set('city')}
           />
         </div>
-        <Field
-          id="country"
+        <Input
           label="Country"
-          value={label.country}
-          onChange={(v) => onChange('country', v)}
-          placeholder="Germany"
           required
+          placeholder="Germany"
+          value={data.country}
+          onChange={set('country')}
         />
-      </fieldset>
+      </section>
 
-      <fieldset>
-        <legend>Contact (optional)</legend>
-        <Field
-          id="phone"
-          label="Phone"
-          type="tel"
-          value={label.phone}
-          onChange={(v) => onChange('phone', v)}
-          placeholder="+49 170 1234567"
-        />
-        <Field
-          id="email"
-          label="Email"
-          type="email"
-          value={label.email}
-          onChange={(v) => onChange('email', v)}
-          placeholder="alex@example.com"
-        />
-      </fieldset>
+      <section className="section">
+        <SectionHead num="03" title="Contact" meta="optional" />
+        {!showContact ? (
+          <button
+            type="button"
+            className="optional-toggle"
+            onClick={() => setShowContact(true)}
+          >
+            <IconPlus />
+            Add phone or email
+          </button>
+        ) : (
+          <div>
+            <Input
+              label="Phone"
+              type="tel"
+              placeholder="+49 170 1234567"
+              value={data.phone}
+              onChange={set('phone')}
+            />
+            <Input
+              label="Email"
+              type="email"
+              placeholder="alex@example.com"
+              value={data.email}
+              onChange={set('email')}
+            />
+          </div>
+        )}
+      </section>
 
-      <fieldset>
-        <legend>Card text</legend>
-        <Field
-          id="headline"
-          label="Headline"
-          value={label.headline}
-          onChange={(v) => onChange('headline', v)}
-          placeholder="If found, please return to:"
-        />
-        <Field
-          id="note"
-          label="Extra note (optional)"
-          value={label.note}
-          onChange={(v) => onChange('note', v)}
+      <section className="section">
+        <SectionHead num="04" title="Headline languages" meta={`${data.langs.length}/3`} />
+        <p
+          style={{
+            margin: 0,
+            fontSize: 13,
+            color: 'var(--text-tertiary)',
+            lineHeight: 1.55,
+          }}
+        >
+          The “If found, please return to” line shows in these languages — handy for
+          international trips.
+        </p>
+        <div className="lang-chips">
+          {LANG_CODES.map((code) => (
+            <LangChip
+              key={code}
+              code={code}
+              on={data.langs.includes(code)}
+              onToggle={toggleLang}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section className="section">
+        <SectionHead num="05" title="Personal note" meta="optional" />
+        <Input
+          label="A short line, e.g. reward offered"
           placeholder="Reward offered — thank you!"
+          value={data.note}
+          onChange={set('note')}
         />
-      </fieldset>
-    </form>
+      </section>
+
+      <div className="actions">
+        <button type="button" className="btn btn-primary" onClick={onPrint}>
+          <IconPrint />
+          Print A8 label
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={onClear}>
+          Clear form
+        </button>
+      </div>
+
+      <div className="print-tip">
+        <IconInfo />
+        <span>
+          <b>In the print dialog:</b> set paper size to <b>A8</b> (or custom 52 × 74 mm)
+          and margins to <b>None</b>. Print on light card stock for best results.
+        </span>
+      </div>
+    </div>
   )
 }
 
-type FieldProps = {
-  id: string
+function SectionHead({
+  num,
+  title,
+  meta,
+}: {
+  num: string
+  title: string
+  meta?: string
+}) {
+  return (
+    <div className="section-head">
+      <span className="section-num">{num}</span>
+      <span className="section-title">{title}</span>
+      {meta && <span className="section-meta">{meta}</span>}
+    </div>
+  )
+}
+
+type InputProps = {
   label: string
   value: string
-  onChange: (value: string) => void
+  onChange: (e: ChangeEvent<HTMLInputElement>) => void
   placeholder?: string
   type?: HTMLInputTypeAttribute
   required?: boolean
 }
 
-function Field({ id, label, value, onChange, placeholder, type = 'text', required }: FieldProps) {
+function Input({ label, value, onChange, placeholder, type = 'text', required }: InputProps) {
   return (
-    <label className="field" htmlFor={id}>
+    <label className="field" style={{ display: 'block' }}>
       <span className="field-label">
         {label}
-        {required && (
-          <span aria-hidden="true" className="required">
-            *
-          </span>
-        )}
+        {required && <span className="req">*</span>}
       </span>
       <input
-        id={id}
+        className="input"
         type={type}
         value={value}
         placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={onChange}
         autoComplete="off"
       />
     </label>
+  )
+}
+
+function LangChip({
+  code,
+  on,
+  onToggle,
+}: {
+  code: LangCode
+  on: boolean
+  onToggle: (code: LangCode) => void
+}) {
+  const meta = FOUND_PHRASES[code]
+  return (
+    <button
+      type="button"
+      className={`lang-chip ${on ? 'is-on' : ''}`}
+      onClick={() => onToggle(code)}
+      aria-pressed={on}
+    >
+      <span className="flag">{meta.flag}</span>
+      <span>{meta.lang}</span>
+    </button>
   )
 }
