@@ -2,4 +2,4 @@
 # Updated automatically after every successful image push.
 image:
   repository: ghcr.io/samtv12345/travel-thing
-  tag: ""
+  tag: "sha256:7b4da7c8194ba23bc4ca49fa9dd3b6ffafb7460d2ea9efd54f621b5f6e309cae"
