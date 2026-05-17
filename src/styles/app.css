@@ -922,6 +922,12 @@ html, body {
 }
 
 @media print {
+  /* Force backgrounds, borders, and colored fills to actually print
+     instead of being stripped for ink-savings. */
+  *, *::before, *::after {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
   html, body {
     background: white !important;
     margin: 0 !important;
