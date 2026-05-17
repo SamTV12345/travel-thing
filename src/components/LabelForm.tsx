@@ -175,8 +175,9 @@ export default function LabelForm({ data, onChange, onPrint, onClear }: LabelFor
       <div className="print-tip">
         <IconInfo />
         <span>
-          <b>In the print dialog:</b> set paper size to <b>A8</b> (or custom 52 × 74 mm)
-          and margins to <b>None</b>. Print on light card stock for best results.
+          <b>In the print dialog:</b> set paper size to <b>A6</b> (the browser
+          will center the A8 card on it with a cut guide) and margins to{' '}
+          <b>None</b>. Cut along the dashed line.
         </span>
       </div>
     </div>

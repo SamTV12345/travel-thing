@@ -916,8 +916,10 @@ html, body {
 .tag-minimal .mn-foot div { display: flex; align-items: center; gap: calc(0.8 * var(--u)); }
 
 /* ─── Print ───────────────────────────────────────────────── */
+/* A6 page (105 x 148 mm) — four times the area of A8, leaves room
+   for a cut-here guide around the 52 x 74 mm card. */
 @page {
-  size: 52mm 74mm;
+  size: 105mm 148mm;
   margin: 0;
 }
 
@@ -942,12 +944,53 @@ html, body {
   }
   .pane-form, .pane-stage, .stage-meta, .stage-templates,
   .stage-foot, .tag-strap { display: none !important; }
+
   .print-only {
-    display: block !important;
-    width: 52mm; height: 74mm;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 105mm; height: 148mm;
     margin: 0; padding: 0;
     overflow: hidden;
+    position: relative;
   }
+
+  .cut-frame {
+    position: relative;
+    width: 52mm;
+    height: 74mm;
+    /* Outline sits just outside the card boundary and doesn't take
+       layout space. Dashed line = the cut guide. */
+    outline: 0.3mm dashed #888;
+    outline-offset: 0;
+  }
+
+  .cut-hint {
+    position: absolute;
+    top: -2.6mm;
+    left: 50%;
+    transform: translateX(-50%);
+    /* White pad creates a visual break in the dashed line so the
+       scissors appear to be cutting through it. */
+    background: white;
+    padding: 0 1.5mm;
+    display: inline-flex;
+    align-items: center;
+    gap: 1.2mm;
+    font-size: 2.4mm;
+    color: #555;
+    font-family: var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    line-height: 1;
+  }
+  .cut-hint svg {
+    width: 3.2mm;
+    height: 3.2mm;
+    color: #444;
+  }
+
   .print-only .tag-card {
     --u: 1mm;
     border-radius: 0;

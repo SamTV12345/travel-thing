@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import LabelForm from './components/LabelForm'
 import LuggageTag from './components/LuggageTag'
+import { IconScissors } from './components/icons'
 import {
   TweaksPanel,
   TweakSection,
@@ -144,14 +145,21 @@ export default function App() {
         </div>
       </div>
 
-      {/* Hidden print-only render at exact mm size */}
+      {/* Hidden print-only render. The card sits centered on an A6 page
+          with a dashed cut line around it. */}
       <div className="print-only" aria-hidden="true">
-        <LuggageTag
-          data={data}
-          template={tweaks.template}
-          accent={tweaks.accent}
-          printMode
-        />
+        <div className="cut-frame">
+          <div className="cut-hint">
+            <IconScissors />
+            <span>Cut along the line</span>
+          </div>
+          <LuggageTag
+            data={data}
+            template={tweaks.template}
+            accent={tweaks.accent}
+            printMode
+          />
+        </div>
       </div>
 
       <TweaksPanel>
