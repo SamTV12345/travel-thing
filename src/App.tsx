@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import LabelForm from './components/LabelForm'
 import LuggageTag from './components/LuggageTag'
-import { IconScissors } from './components/icons'
+import PrintSheet from './components/PrintSheet'
 import {
   TweaksPanel,
   TweakSection,
@@ -10,7 +10,14 @@ import {
   TweakToggle,
 } from './components/tweaks/TweaksPanel'
 import { useTweaks } from './components/tweaks/useTweaks'
-import { TEMPLATES, type LabelData, type Template } from './types'
+import {
+  REQUIRED_FIELDS,
+  TEMPLATES,
+  type LabelData,
+  type Paper,
+  type RequiredField,
+  type Template,
+} from './types'
 
 const STORAGE_KEY = 'homing.data'
 
@@ -21,18 +28,24 @@ const TEMPLATE_LABELS: Record<Template, string> = {
   minimal: 'Minimal',
 }
 
+const PRINT_SHORTCUT = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘P' : 'Ctrl+P'
+
 const ACCENT_OPTIONS = ['#1890FF', '#14213D', '#FA541C', '#52C41A', '#722ED1', '#262626']
 
 type Tweaks = {
   template: Template
   accent: string
   tiltOnHover: boolean
+  paper: Paper
+  copies: number
 }
 
 const DEFAULT_TWEAKS: Tweaks = {
   template: 'modern',
   accent: '#1890FF',
   tiltOnHover: true,
+  paper: 'a4',
+  copies: 1,
 }
 
 const DEFAULT_DATA: LabelData = {
@@ -45,6 +58,7 @@ const DEFAULT_DATA: LabelData = {
   email: '',
   note: '',
   langs: ['en', 'de'],
+  qr: false,
 }
 
 const EMPTY_DATA: LabelData = {
@@ -57,6 +71,7 @@ const EMPTY_DATA: LabelData = {
   email: '',
   note: '',
   langs: ['en'],
+  qr: false,
 }
 
 function loadInitial(): LabelData {
@@ -73,6 +88,8 @@ function loadInitial(): LabelData {
 export default function App() {
   const [data, setData] = useState<LabelData>(loadInitial)
   const [tweaks, setTweak] = useTweaks<Tweaks>(DEFAULT_TWEAKS, 'homing.tweaks')
+  const [fit, setFit] = useState(1)
+  const [showMissing, setShowMissing] = useState(false)
   const [pxPerMm, setPxPerMm] = useState(6.5)
 
   useEffect(() => {
@@ -99,12 +116,34 @@ export default function App() {
     return () => window.removeEventListener('resize', measure)
   }, [])
 
-  const onPrint = () => setTimeout(() => window.print(), 30)
-  const onClear = () => setData(EMPTY_DATA)
+  const missing: RequiredField[] = REQUIRED_FIELDS.filter((k) => !data[k].trim())
+
+  const onPrint = () => {
+    setShowMissing(missing.length > 0)
+    if (missing.length > 0) {
+      document.getElementById(`field-${missing[0]}`)?.focus()
+      return
+    }
+    setTimeout(() => window.print(), 30)
+  }
+  const onClear = () => {
+    setShowMissing(false)
+    setData(EMPTY_DATA)
+  }
 
   return (
     <div className="app">
-      <LabelForm data={data} onChange={setData} onPrint={onPrint} onClear={onClear} />
+      <LabelForm
+        data={data}
+        onChange={setData}
+        missing={showMissing ? missing : []}
+        paper={tweaks.paper}
+        onPaperChange={(paper) => setTweak('paper', paper)}
+        copies={tweaks.copies}
+        onCopiesChange={(copies) => setTweak('copies', copies)}
+        onPrint={onPrint}
+        onClear={onClear}
+      />
 
       <div className="pane-stage">
         <div className="stage-meta">
@@ -133,6 +172,8 @@ export default function App() {
             template={tweaks.template}
             accent={tweaks.accent}
             pxPerMm={pxPerMm}
+            fit={fit}
+            onFit={setFit}
           />
         </div>
 
@@ -140,27 +181,19 @@ export default function App() {
           <span>Actual size when printed: 52 × 74 mm</span>
           <span className="dot" />
           <span>
-            Press <kbd>⌘P</kbd> to print
+            Press <kbd>{PRINT_SHORTCUT}</kbd> to print
           </span>
         </div>
       </div>
 
-      {/* Hidden print-only render. The card sits centered on an A6 page
-          with a dashed cut line around it. */}
-      <div className="print-only" aria-hidden="true">
-        <div className="cut-frame">
-          <div className="cut-hint">
-            <IconScissors />
-            <span>Cut along the line</span>
-          </div>
-          <LuggageTag
-            data={data}
-            template={tweaks.template}
-            accent={tweaks.accent}
-            printMode
-          />
-        </div>
-      </div>
+      <PrintSheet
+        data={data}
+        template={tweaks.template}
+        accent={tweaks.accent}
+        paper={tweaks.paper}
+        copies={tweaks.copies}
+        fit={fit}
+      />
 
       <TweaksPanel>
         <TweakSection label="Tag template">

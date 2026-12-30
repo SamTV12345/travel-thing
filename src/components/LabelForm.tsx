@@ -1,15 +1,42 @@
 import { useState, type ChangeEvent, type HTMLInputTypeAttribute } from 'react'
-import { FOUND_PHRASES, LANG_CODES, type LabelData, type LangCode } from '../types'
+import {
+  FOUND_PHRASES,
+  LANG_CODES,
+  PAPERS,
+  type LabelData,
+  type LangCode,
+  type Paper,
+  type RequiredField,
+} from '../types'
 import { IconInfo, IconLuggage, IconPlus, IconPrint } from './icons'
+import { MAX_COPIES } from './PrintSheet'
 
 type LabelFormProps = {
   data: LabelData
   onChange: (data: LabelData) => void
+  /** Required fields to flag as empty after a print attempt. */
+  missing: RequiredField[]
+  paper: Paper
+  onPaperChange: (paper: Paper) => void
+  copies: number
+  onCopiesChange: (copies: number) => void
   onPrint: () => void
   onClear: () => void
 }
 
-export default function LabelForm({ data, onChange, onPrint, onClear }: LabelFormProps) {
+const PAPER_LABELS: Record<Paper, string> = { a4: 'A4', a6: 'A6' }
+
+export default function LabelForm({
+  data,
+  onChange,
+  missing,
+  paper,
+  onPaperChange,
+  copies,
+  onCopiesChange,
+  onPrint,
+  onClear,
+}: LabelFormProps) {
   const [showContact, setShowContact] = useState<boolean>(
     Boolean(data.phone || data.email),
   )
@@ -60,6 +87,9 @@ export default function LabelForm({ data, onChange, onPrint, onClear }: LabelFor
           placeholder="Alex Müller"
           value={data.name}
           onChange={set('name')}
+          id="field-name"
+          invalid={missing.includes('name')}
+          autoComplete="name"
         />
       </section>
 
@@ -71,6 +101,9 @@ export default function LabelForm({ data, onChange, onPrint, onClear }: LabelFor
           placeholder="Hauptstraße 12"
           value={data.street}
           onChange={set('street')}
+          id="field-street"
+          invalid={missing.includes('street')}
+          autoComplete="address-line1"
         />
         <div className="contact-grid">
           <Input
@@ -78,6 +111,7 @@ export default function LabelForm({ data, onChange, onPrint, onClear }: LabelFor
             placeholder="10115"
             value={data.postal}
             onChange={set('postal')}
+            autoComplete="postal-code"
           />
           <Input
             label="City"
@@ -85,6 +119,9 @@ export default function LabelForm({ data, onChange, onPrint, onClear }: LabelFor
             placeholder="Berlin"
             value={data.city}
             onChange={set('city')}
+            id="field-city"
+            invalid={missing.includes('city')}
+            autoComplete="address-level2"
           />
         </div>
         <Input
@@ -93,6 +130,9 @@ export default function LabelForm({ data, onChange, onPrint, onClear }: LabelFor
           placeholder="Germany"
           value={data.country}
           onChange={set('country')}
+          id="field-country"
+          invalid={missing.includes('country')}
+          autoComplete="country-name"
         />
       </section>
 
@@ -115,6 +155,7 @@ export default function LabelForm({ data, onChange, onPrint, onClear }: LabelFor
               placeholder="+49 170 1234567"
               value={data.phone}
               onChange={set('phone')}
+              autoComplete="tel"
             />
             <Input
               label="Email"
@@ -122,6 +163,7 @@ export default function LabelForm({ data, onChange, onPrint, onClear }: LabelFor
               placeholder="alex@example.com"
               value={data.email}
               onChange={set('email')}
+              autoComplete="email"
             />
           </div>
         )}
@@ -162,22 +204,81 @@ export default function LabelForm({ data, onChange, onPrint, onClear }: LabelFor
         />
       </section>
 
+      <section className="section">
+        <SectionHead num="06" title="QR code" meta="optional" />
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={data.qr}
+            onChange={(e) => onChange({ ...data, qr: e.target.checked })}
+          />
+          <span>
+            Add a QR code with your contact card. Whoever finds the bag can scan it and
+            call or write right away.
+          </span>
+        </label>
+      </section>
+
+      <section className="section">
+        <SectionHead num="07" title="Print sheet" />
+        <div className="contact-grid">
+          <div>
+            <span className="field-label">Paper</span>
+            <div className="lang-chips" role="group" aria-label="Paper">
+              {PAPERS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  className={`lang-chip ${paper === p ? 'is-on' : ''}`}
+                  aria-pressed={paper === p}
+                  onClick={() => onPaperChange(p)}
+                >
+                  {PAPER_LABELS[p]}
+                </button>
+              ))}
+            </div>
+          </div>
+          {paper === 'a4' && (
+            <label>
+              <span className="field-label">Tags on the page</span>
+              <select
+                className="input"
+                value={copies}
+                onChange={(e) => onCopiesChange(Number(e.target.value))}
+              >
+                {Array.from({ length: MAX_COPIES }, (_, i) => (
+                  <option key={i} value={i + 1}>
+                    {i + 1}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      </section>
+
       <div className="actions">
         <button type="button" className="btn btn-primary" onClick={onPrint}>
           <IconPrint />
-          Print A8 label
+          {paper === 'a4' && copies > 1 ? `Print ${copies} A8 labels` : 'Print A8 label'}
         </button>
         <button type="button" className="btn btn-ghost" onClick={onClear}>
           Clear form
         </button>
       </div>
 
+      {missing.length > 0 && (
+        <p className="form-error" role="alert">
+          Please fill in the marked fields before printing.
+        </p>
+      )}
+
       <div className="print-tip">
         <IconInfo />
         <span>
-          <b>In the print dialog:</b> set paper size to <b>A6</b> (the browser
-          will center the A8 card on it with a cut guide) and margins to{' '}
-          <b>None</b>. Cut along the dashed line.
+          <b>In the print dialog:</b> set paper size to{' '}
+          <b>{PAPER_LABELS[paper]}</b>, margins to <b>None</b> and scale to <b>100%</b>.
+          Cut along the dashed line.
         </span>
       </div>
     </div>
@@ -209,9 +310,22 @@ type InputProps = {
   placeholder?: string
   type?: HTMLInputTypeAttribute
   required?: boolean
+  autoComplete?: string
+  id?: string
+  invalid?: boolean
 }
 
-function Input({ label, value, onChange, placeholder, type = 'text', required }: InputProps) {
+function Input({
+  label,
+  value,
+  onChange,
+  placeholder,
+  type = 'text',
+  required,
+  autoComplete = 'off',
+  id,
+  invalid = false,
+}: InputProps) {
   return (
     <label className="field" style={{ display: 'block' }}>
       <span className="field-label">
@@ -219,12 +333,14 @@ function Input({ label, value, onChange, placeholder, type = 'text', required }:
         {required && <span className="req">*</span>}
       </span>
       <input
+        id={id}
         className="input"
+        aria-invalid={invalid}
         type={type}
         value={value}
         placeholder={placeholder}
         onChange={onChange}
-        autoComplete="off"
+        autoComplete={autoComplete}
       />
     </label>
   )

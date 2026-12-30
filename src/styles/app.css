@@ -163,6 +163,20 @@ html, body {
   box-shadow: 0 0 0 3px rgba(24,144,255,0.12);
 }
 
+.input[aria-invalid="true"] { border-color: var(--volcano-6); }
+.form-error { margin: 14px 0 0; font-size: 13px; color: var(--volcano-7); }
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.check input { width: 16px; height: 16px; margin: 2px 0 0; flex: none; accent-color: var(--gray-11); }
+
 /* Optional-fields collapse */
 .optional-toggle {
   display: inline-flex;
@@ -432,7 +446,7 @@ html, body {
 .stage-foot {
   position: absolute;
   bottom: 32px;
-  right: 32px;
+  right: 140px; /* clears the Tweaks button */
   display: flex;
   align-items: center;
   gap: 10px;
@@ -454,11 +468,15 @@ html, body {
   border-radius: 4px;
   color: var(--gray-10);
 }
+@media (max-width: 1280px) {
+  .stage-foot { display: none; }
+}
 
 /* ─── Tag dimensions ──────────────────────────────────────── */
 /* --u is the per-mm unit. Screen default: 6px/mm → 312×444 */
 .tag-card {
   --u: 6px;
+  --k: 1;
   --accent: #1890FF;
   width: calc(52 * var(--u));
   height: calc(74 * var(--u));
@@ -469,6 +487,38 @@ html, body {
   color: var(--gray-11);
   font-family: var(--font-sans);
 }
+
+/* ─── Shared tag parts ────────────────────────────────────── */
+/* --k scales the text of a card so it fills the space it has. It is
+   measured in LuggageTag.tsx on the preview and reused for printing. */
+.tag-card [data-fit] {
+  min-height: 0;
+  /* makes scrollHeight include the bottom padding when text overflows */
+  overflow: hidden;
+}
+.tag-card [data-fit] > * { flex-shrink: 0; }
+.tag-card [data-word] { min-width: 0; }
+.tag-card.is-tight [data-word] { overflow-wrap: anywhere; }
+.tag-card.is-tight .tag-phone { white-space: normal; }
+.tag-phone { white-space: nowrap; }
+.tag-bottom {
+  margin-top: auto;
+  padding-top: calc(1.4 * var(--u));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: calc(2 * var(--u));
+}
+.tag-bottom-text { flex: 1; min-width: 0; }
+.tag-qr {
+  flex: none;
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
+  /* quiet zone, so scanners find the code on coloured cards */
+  padding: calc(1 * var(--u));
+  background: #FFFFFF;
+}
+.tag-qr svg { display: block; width: 100%; height: 100%; }
 
 /* ─── Template: Modern ────────────────────────────────────── */
 .tag-modern {
@@ -483,10 +533,9 @@ html, body {
 }
 .tag-modern .m-head .m-eyebrow {
   font-size: calc(2 * var(--u));
-  letter-spacing: 0.16em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  font-weight: 600;
-  opacity: 0.92;
+  font-weight: 700;
 }
 .tag-modern .m-head .m-langs {
   margin-top: calc(1 * var(--u));
@@ -506,7 +555,7 @@ html, body {
   flex-direction: column;
 }
 .tag-modern .m-name {
-  font-size: calc(4.6 * var(--u));
+  font-size: calc(4.6 * var(--u) * var(--k));
   line-height: 1.05;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -514,7 +563,7 @@ html, body {
   text-wrap: balance;
 }
 .tag-modern .m-addr {
-  font-size: calc(2.4 * var(--u));
+  font-size: calc(2.4 * var(--u) * var(--k));
   line-height: 1.32;
   font-weight: 500;
   color: var(--gray-10);
@@ -522,7 +571,7 @@ html, body {
 .tag-modern .m-addr .m-country {
   display: block;
   margin-top: calc(1.2 * var(--u));
-  font-size: calc(2.1 * var(--u));
+  font-size: calc(2.1 * var(--u) * var(--k));
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -533,7 +582,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: calc(0.6 * var(--u));
-  font-size: calc(1.8 * var(--u));
+  font-size: calc(1.8 * var(--u) * var(--k));
   color: var(--gray-9);
 }
 .tag-modern .m-contact-row {
@@ -578,7 +627,7 @@ html, body {
 
 .tag-modern .m-note {
   margin-top: calc(1.4 * var(--u));
-  font-size: calc(1.7 * var(--u));
+  font-size: calc(1.7 * var(--u) * var(--k));
   font-style: italic;
   color: var(--text-secondary);
   line-height: 1.35;
@@ -652,7 +701,7 @@ html, body {
   margin-bottom: calc(2.4 * var(--u));
 }
 .tag-passport .p-field-label {
-  font-size: calc(1.4 * var(--u));
+  font-size: calc(1.4 * var(--u) * var(--k));
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #8a6c3a;
@@ -660,14 +709,14 @@ html, body {
   margin-bottom: calc(0.4 * var(--u));
 }
 .tag-passport .p-field-value {
-  font-size: calc(2.6 * var(--u));
+  font-size: calc(2.6 * var(--u) * var(--k));
   line-height: 1.2;
   color: #14213D;
   font-weight: 500;
   letter-spacing: -0.005em;
 }
 .tag-passport .p-name {
-  font-size: calc(3.6 * var(--u));
+  font-size: calc(3.6 * var(--u) * var(--k));
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -685,9 +734,8 @@ html, body {
   line-height: 1.4;
 }
 .tag-passport .p-stamp {
-  position: absolute;
-  bottom: calc(8 * var(--u));
-  right: calc(2 * var(--u));
+  position: relative;
+  flex: none;
   width: calc(11 * var(--u));
   height: calc(11 * var(--u));
   border: calc(0.4 * var(--u)) solid rgba(232, 70, 70, 0.55);
@@ -711,6 +759,22 @@ html, body {
   border: calc(0.15 * var(--u)) solid rgba(232, 70, 70, 0.4);
   border-radius: 50%;
 }
+
+.tag-passport .p-contact { font-size: calc(2 * var(--u) * var(--k)); line-height: 1.3; }
+.tag-passport .p-phrases {
+  font-size: calc(1.5 * var(--u) * var(--k));
+  line-height: 1.35;
+  color: #6b5227;
+}
+.tag-passport .p-note {
+  margin-top: calc(0.8 * var(--u));
+  font-size: calc(1.8 * var(--u) * var(--k));
+  line-height: 1.3;
+  font-style: italic;
+  color: #14213D;
+}
+.tag-passport .tag-bottom .p-field { margin-bottom: calc(1.4 * var(--u)); }
+.tag-passport .tag-bottom { margin-bottom: calc(1.4 * var(--u)); }
 
 /* ─── Template: Boarding Pass ────────────────────────────── */
 .tag-boarding {
@@ -747,14 +811,14 @@ html, body {
 }
 .tag-boarding .b-eyebrow {
   font-family: var(--font-mono);
-  font-size: calc(1.4 * var(--u));
+  font-size: calc(1.4 * var(--u) * var(--k));
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.04em;
   color: var(--accent);
   margin-bottom: calc(0.6 * var(--u));
 }
 .tag-boarding .b-name {
-  font-size: calc(4 * var(--u));
+  font-size: calc(4 * var(--u) * var(--k));
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.015em;
@@ -776,20 +840,21 @@ html, body {
 .tag-boarding .b-cell.b-cell-full { grid-column: 1 / -1; }
 .tag-boarding .b-cell-label {
   font-family: var(--font-mono);
-  font-size: calc(1.2 * var(--u));
+  font-size: calc(1.2 * var(--u) * var(--k));
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--text-tertiary);
   font-weight: 600;
 }
 .tag-boarding .b-cell-value {
-  font-size: calc(2 * var(--u));
+  font-size: calc(2 * var(--u) * var(--k));
   font-weight: 600;
   color: var(--gray-11);
   line-height: 1.25;
 }
 .tag-boarding .b-perforation {
   height: calc(0.4 * var(--u));
+  flex: none;
   margin: 0 calc(-3.5 * var(--u));
   background-image: radial-gradient(circle, var(--border) calc(0.18 * var(--u)), transparent calc(0.2 * var(--u)));
   background-size: calc(1.4 * var(--u)) calc(0.4 * var(--u));
@@ -800,11 +865,13 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: calc(2 * var(--u));
+  margin-top: auto;
   padding-top: calc(2 * var(--u));
 }
 .tag-boarding .b-foot-text {
   font-family: var(--font-mono);
-  font-size: calc(1.3 * var(--u));
+  font-size: calc(1.3 * var(--u) * var(--k));
   letter-spacing: 0.08em;
   color: var(--gray-9);
   line-height: 1.4;
@@ -836,6 +903,14 @@ html, body {
   color: var(--text-tertiary);
 }
 
+.tag-boarding .b-contact { font-size: calc(1.8 * var(--u) * var(--k)); }
+.tag-boarding .b-langs {
+  font-size: calc(1.6 * var(--u) * var(--k));
+  line-height: 1.35;
+  color: var(--gray-8);
+  margin-bottom: calc(1.4 * var(--u));
+}
+
 /* ─── Template: Minimal ──────────────────────────────────── */
 .tag-minimal {
   background: #FFFFFF;
@@ -857,28 +932,16 @@ html, body {
   width: calc(2 * var(--u));
   height: calc(2 * var(--u));
 }
-.tag-minimal .mn-eyebrow {
-  font-size: calc(1.4 * var(--u));
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--text-tertiary);
-  margin-bottom: calc(0.5 * var(--u));
-  font-weight: 500;
-}
 .tag-minimal .mn-headline {
-  font-size: calc(2.2 * var(--u));
+  font-size: calc(2.2 * var(--u) * var(--k));
   line-height: 1.3;
   color: var(--gray-10);
-  font-weight: 400;
+  font-weight: 500;
   margin-bottom: calc(3 * var(--u));
   letter-spacing: -0.005em;
 }
-.tag-minimal .mn-headline em {
-  font-style: italic;
-  color: var(--gray-11);
-}
 .tag-minimal .mn-name {
-  font-size: calc(4.2 * var(--u));
+  font-size: calc(4.2 * var(--u) * var(--k));
   line-height: 1.05;
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -893,7 +956,7 @@ html, body {
   margin-bottom: calc(2 * var(--u));
 }
 .tag-minimal .mn-addr {
-  font-size: calc(2.1 * var(--u));
+  font-size: calc(2.1 * var(--u) * var(--k));
   line-height: 1.4;
   color: var(--gray-10);
   font-weight: 400;
@@ -901,27 +964,41 @@ html, body {
 .tag-minimal .mn-addr .mn-country {
   display: block;
   margin-top: calc(0.6 * var(--u));
-  font-size: calc(1.8 * var(--u));
+  font-size: calc(1.8 * var(--u) * var(--k));
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-weight: 600;
 }
-.tag-minimal .mn-foot {
-  margin-top: auto;
-  padding-top: calc(2 * var(--u));
-  font-size: calc(1.5 * var(--u));
-  line-height: 1.4;
-  color: var(--text-tertiary);
+.tag-minimal .mn-langs {
+  margin-top: calc(-2.4 * var(--u));
+  margin-bottom: calc(3 * var(--u));
+  font-size: calc(1.6 * var(--u) * var(--k));
+  line-height: 1.35;
+  color: var(--gray-8);
 }
-.tag-minimal .mn-foot div { display: flex; align-items: center; gap: calc(0.8 * var(--u)); }
+.tag-minimal .mn-foot {
+  font-size: calc(1.8 * var(--u) * var(--k));
+  line-height: 1.35;
+  color: var(--gray-9);
+}
+.tag-minimal .mn-foot-row {
+  display: flex;
+  align-items: center;
+  gap: calc(0.8 * var(--u));
+}
+.tag-minimal .mn-foot-row svg {
+  width: calc(2 * var(--u));
+  height: calc(2 * var(--u));
+  flex: none;
+}
+.tag-minimal .mn-note {
+  margin-top: calc(0.8 * var(--u));
+  font-style: italic;
+}
 
 /* ─── Print ───────────────────────────────────────────────── */
-/* A6 page (105 x 148 mm) — four times the area of A8, leaves room
-   for a cut-here guide around the 52 x 74 mm card. */
-@page {
-  size: 105mm 148mm;
-  margin: 0;
-}
+/* The @page size is set in PrintSheet.tsx, because it depends on the
+   chosen paper. */
 
 @media print {
   /* Force backgrounds, borders, and colored fills to actually print
@@ -949,10 +1026,18 @@ html, body {
     display: flex !important;
     align-items: center;
     justify-content: center;
-    width: 105mm; height: 148mm;
+    /* a hair under the page height, so rounding never adds a blank page */
+    width: var(--page-w); height: calc(var(--page-h) - 0.2mm);
     margin: 0; padding: 0;
     overflow: hidden;
     position: relative;
+  }
+
+  .cut-sheet {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), 52mm);
+    gap: 6mm;
   }
 
   .cut-frame {
