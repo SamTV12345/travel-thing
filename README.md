@@ -3,6 +3,18 @@
 
 Showcase of Claude and Claude Design. 
 
+A static React + Vite app that prints A8 (52 × 74 mm) luggage tags. All data stays in the browser.
+
+- Four templates, up to three "if found" languages, optional phone, email and note
+- Optional QR code containing the contact card (vCard), generated locally
+- Text grows or shrinks to fill the card, so long names and addresses stay readable
+- Prints on A4 (1–9 tags per page) or A6 (one tag), with cut lines
+
+```sh
+pnpm install
+pnpm dev
+```
+
 ## First prompt
 
 First of all, the user journey. I am a traveler to hotels, Airbnb, etc. I travel mostly by flight or train. So I don't have my lugage with me. If I lose my luggage, I want to have my address printed it on it. I have a holder   

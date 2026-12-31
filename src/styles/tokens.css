@@ -5,8 +5,8 @@
    ─────────────────────────────────────────────────────────────── */
 
 /* Roboto + Roboto Mono are the closest free webfont matches for
-   Ant's rendered Latin glyphs. PingFang SC is system-only.        */
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap');
+   Ant's rendered Latin glyphs. PingFang SC is system-only.
+   Self-hosted via @fontsource (see main.tsx) — no Google Fonts CDN. */
 
 :root {
   /* ─── Brand palettes — full 10-step scales ─────────────────── */

@@ -18,14 +18,14 @@ type TweaksPanelProps = {
 
 export function TweaksPanel({
   title = 'Tweaks',
-  storageKey = 'homing.tweaks-open',
+  storageKey = 'homing.tweaks-panel',
   children,
 }: TweaksPanelProps) {
   const [open, setOpen] = useState<boolean>(() => {
     try {
-      return localStorage.getItem(storageKey) !== '0'
+      return localStorage.getItem(storageKey) === '1'
     } catch {
-      return true
+      return false
     }
   })
   useEffect(() => {
